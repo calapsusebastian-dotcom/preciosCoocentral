@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Precio del café</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: app de trabajo para comprar café, clara, confiable, rápida de leer en el celular
+   IDEA: la libreta de compras del comprador de café convertida en app
+   PICTURE: encabezado verde profundo con las casillas en una tarjeta blanca encima; resultados en tarjetas blancas con números grandes
+   COLOUR and TYPE: verde café profundo #0f4a32 / verde #1f7a4d, blanco, amarillo suave para casillas editables; Manrope
+   LAYOUT: una columna de app (máx. 560px), barra de resumen arriba, pestañas flotantes abajo */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f5f3,#0c120f);--card:light-dark(#ffffff,#151d19);--ink:light-dark(#10211a,#e9f1ec);--mute:light-dark(#66796f,#9aaea3);
+--line:light-dark(#e7ece9,#24302a);--green:light-dark(#1f7a4d,#5fcf92);--deep:#0f4a32;--deep2:#17633f;--green2:light-dark(#eaf5ee,#18301f);
+--yel:light-dark(#fff8d9,#2b2814);--yelr:light-dark(#f1d566,#a8902c);--red:light-dark(#c62828,#ff8a80);--good:light-dark(#1f7a4d,#7fd6a3);--warn:light-dark(#9a5b00,#ffc46b);
+--sh:0 1px 2px rgba(16,33,26,.06),0 10px 30px -12px rgba(16,33,26,.18);--r:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
+button{font:700 14px Manrope,sans-serif;cursor:pointer;color:var(--green);background:none;border:0;border-radius:12px;min-height:44px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.cc:focus-visible{outline:3px solid var(--yelr);outline-offset:2px}
+
+/* encabezado */
+.hero{color:#fff;background:radial-gradient(120% 90% at 100% 0%,#2a8a59 0%,transparent 60%),linear-gradient(160deg,var(--deep2),var(--deep));padding:22px 0 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-30px;top:-20px;width:170px;height:170px;opacity:.10;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='50' rx='30' ry='42' fill='none' stroke='%23fff' stroke-width='6' transform='rotate(30 50 50)'/%3E%3Cpath d='M38 18c18 18 6 46 24 64' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' transform='rotate(30 50 50)'/%3E%3C/svg%3E") center/contain no-repeat}
+.hero .date{font-size:12.5px;font-weight:700;opacity:.75;margin-bottom:4px}
+.hero h1{font-size:28px}
+.hero p{margin:6px 0 0;font-size:14px;opacity:.82;max-width:40ch}
+.band{margin-top:-44px;position:relative}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:24px 2px 10px}
+.sec h2{font-size:18px}.sec span{font-size:12.5px;color:var(--mute);font-weight:600}
+
+/* casillas */
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#inputs>div:last-child{grid-column:1/-1}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:0 0 6px 2px}
+.in{display:flex;align-items:center;gap:2px;background:var(--yel);border-radius:14px;padding:4px;box-shadow:inset 0 0 0 1.5px var(--yelr);transition:box-shadow .15s,background .15s}
+.in:focus-within{box-shadow:inset 0 0 0 2px var(--green),0 0 0 4px light-dark(rgba(31,122,77,.14),rgba(95,207,146,.2))}
+.in.bad{box-shadow:inset 0 0 0 2px var(--red)}
+.in span{display:none}
+.in input{flex:1;width:100%;font:800 18px Manrope,sans-serif;border:0;background:transparent;color:var(--ink);text-align:center;min-height:42px;padding:0;font-variant-numeric:tabular-nums}
+.in input:focus{outline:none}
+.st{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:11px;background:light-dark(#fff,#1d2620);color:var(--green);font-size:20px;line-height:1;box-shadow:0 1px 2px rgba(16,33,26,.12);touch-action:manipulation}
+.st:active{transform:scale(.94);background:var(--green2)}
+.warn{font-size:12px;color:var(--warn);margin:5px 2px 0;font-weight:600}.warn:empty{display:none}
+
+/* filas que se abren */
+.costs{margin:14px -16px 0;border-top:1px solid var(--line)}
+.costs+.costs{margin-top:0}
+.costs summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 16px;font-weight:700;font-size:14.5px;-webkit-tap-highlight-color:transparent}
+.costs summary::-webkit-details-marker{display:none}
+.costs summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .2s;flex:none}
+.costs[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.costs .csum{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+.costs .inputs{padding:2px 16px 16px}
+.btns{display:flex;justify-content:center;margin:2px -16px -6px;border-top:1px solid var(--line);padding-top:6px}
+#reset{font-size:13.5px;color:var(--mute);display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+#reset::before{content:"↺";font-size:16px;color:var(--green)}
+
+/* barra de resumen */
+.mbar{display:none}
+body[data-tab=precios] .mbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;top:0;z-index:20;gap:4px;padding:8px max(14px,calc(50% - 266px));padding-top:max(8px,env(safe-area-inset-top));background:light-dark(rgba(255,255,255,.86),rgba(21,29,25,.86));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);transform:translateY(-110%);transition:transform .25s}
+body.scrolled[data-tab=precios] .mbar{transform:none}
+.mbar small{display:block;font-size:10.5px;color:var(--mute);font-weight:700}.mbar b{font-size:13px;font-weight:800;white-space:nowrap;color:var(--green);letter-spacing:-.01em}
+
+/* tarjetas de resultado */
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cc{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s;position:relative}
+.cc:active{transform:scale(.985)}
+.cch{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.av{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--green2);color:var(--green);font-weight:800;font-size:14px}
+.cch h3{font-size:14.5px}.cch small{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.cc .cap{font-size:11.5px;color:var(--mute);font-weight:700}
+.cc .pt{font-weight:800;font-size:21px;letter-spacing:-.02em;white-space:nowrap;line-height:1.2}
+.cc .more{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--green);margin-top:8px;font-weight:700}
+.cc .more::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px}
+.cc.open .more::after{transform:rotate(-135deg);margin-top:3px}
+.cc .kv{display:none}
+.cc.open{grid-column:1/-1;box-shadow:0 0 0 2px var(--green),var(--sh)}
+.cc.open .pt{font-size:30px}
+.cc.open .kv{display:grid;margin-top:12px;background:var(--bg);border-radius:14px;padding:2px 14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.kv div{padding:10px 0;border-bottom:1px solid var(--line)}
+.kv div:nth-child(odd){color:var(--mute);font-size:13.5px;font-weight:600}
+.kv div:nth-child(even){text-align:right;font-weight:800;white-space:nowrap;padding-left:12px}
+.kv div:nth-last-child(-n+2){border-bottom:0}
+
+/* saco y kilo */
+.res{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-top:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr}
+.row2>div+div{border-left:1px solid var(--line);padding-left:14px}
+.lbl{font-size:12px;color:var(--mute);font-weight:700}
+.mid{font-weight:800;font-size:19px;white-space:nowrap;letter-spacing:-.01em}
+.hint{font-size:11.5px;color:var(--mute);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.small{font-size:12px;color:var(--mute);margin:12px 4px 0;line-height:1.5}
+
+/* cambios */
+.d{display:inline-block;font-size:11.5px;font-weight:800;border-radius:20px;padding:2px 8px;margin-top:4px;white-space:nowrap}
+.d:not(.on){display:none}
+.d.up{background:var(--green2);color:var(--good)}.d.dn{background:light-dark(#fdecea,#3a1f1f);color:var(--red)}
+.flash{animation:fl .9s ease}
+@keyframes fl{0%{background:var(--yel);border-radius:6px}100%{background:transparent}}
+
+/* liquidar */
+#finput label{text-align:center;margin-left:0}
+#finput .in{padding:6px}
+#finput .in input{font-size:30px;min-height:52px}
+#finput .st{width:52px;height:52px;font-size:24px;border-radius:14px}
+.liqres{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.lt{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px}
+.lt .cch{margin-bottom:8px}
+.lt .v{font-size:28px;font-weight:800;color:var(--green);letter-spacing:-.02em;white-space:nowrap;line-height:1.15}
+.lrow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:9px 0;border-top:1px solid var(--line)}
+.lt .v{margin-bottom:8px}
+.lrow span{color:var(--mute);font-weight:600}.lrow b{white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.box{background:var(--card);border-radius:14px;padding:11px 12px;box-shadow:var(--sh)}
+.box .lbl{font-size:11px;line-height:1.3}.box .v{font-weight:800;font-size:15px;white-space:nowrap;margin-top:3px}
+
+/* factores */
+.fgo{margin-bottom:6px}
+.fgo label{text-align:center;margin-left:0}
+.fgo .in{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);padding:6px}
+.fgo .in input{font-size:30px;min-height:52px}
+.fgo .st{width:52px;height:52px;font-size:24px;border-radius:14px}
+.ftit{font-weight:800;color:var(--green);margin:14px 2px 2px;font-size:15px}
+#tfwrap{display:none}
+.note{font-size:12.5px;color:var(--mute);background:var(--yel);border-radius:14px;padding:12px 14px;margin-top:14px;line-height:1.5}
+
+/* pestañas */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 24px),420px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:22px;background:light-dark(rgba(255,255,255,.92),rgba(21,29,25,.92));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px -8px rgba(16,33,26,.35),0 0 0 1px var(--line)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);min-height:52px;font-size:11.5px;border-radius:16px;transition:background .2s,color .2s}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=true]{color:#fff;background:linear-gradient(160deg,var(--deep2),var(--deep))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:360px){.cc .pt{font-size:18px}.hero h1{font-size:24px}.stats{grid-template-columns:1fr 1fr}}
+
+/* valores centrados */
+.cc,.lt,.res .row2>div,.box,.mbar>div{text-align:center}
+.cch{flex-direction:column;justify-content:center;gap:6px}
+.cc .more{justify-content:center}
+.lt .v,.cc .pt{text-align:center}
+.lt .cch{margin-bottom:6px}
+.row2>div+div{padding-left:0}
+.hint{text-align:center}
+.kv div:nth-child(odd){text-align:left}
+</style>
+</head>
+<body data-tab="precios">
+<div class="mbar" id="mbar" aria-live="polite"></div>
+
+<section class="tab" id="t-precios"><header class="hero"><div class="wrap"><div class="date" data-date></div><h1>Precio del café</h1><p>Cambie las casillas amarillas y todo se recalcula al instante.</p></div></header><div class="band"><div class="wrap">
+<div class="card">
+<div class="inputs" id="inputs"></div>
+<details class="costs" id="mp"><summary><span>Merma y precio pasilla</span><span class="csum" id="msum"></span></summary><div class="inputs" id="minputs"></div></details>
+<details class="costs" id="costs"><summary><span>Costos del diferencial</span><span class="csum" id="csum"></span></summary><div class="inputs" id="cinputs"></div></details>
+<div class="btns"><button id="reset" type="button">Volver a los valores del archivo</button></div>
+</div>
+<div class="sec"><h2>Pago total por carga</h2><span>Toque para ver el detalle</span></div>
+<div class="cgrid" id="cards"></div>
+<div class="res">
+<div class="row2">
+<div><div class="lbl">Saco excelso (70 kg)</div><div class="mid"><span id="rSaco">—</span></div><span class="d" id="dSaco"></span></div>
+<div><div class="lbl">Kilo excelso</div><div class="mid"><span id="rKilo">—</span></div><span class="d" id="dKilo"></span></div>
+</div>
+<div class="hint">Saco = (bolsa + diferencial) × 1,54322 × TRM</div>
+</div>
+<p class="small">Igual que en el Excel: precio 94 con los kg de almendra de la fila 94, precio 88 = precio 94 ÷ 0,94, pasilla con los kg de pasilla de la fila 88.</p>
+</div></div></section>
+
+<section class="tab" id="t-liq" hidden><header class="hero"><div class="wrap"><div class="date" data-date></div><h1>Liquidar una carga</h1><p>Escriba el factor de la muestra y vea cuánto pagar por la carga de 125 kg.</p></div></header><div class="band"><div class="wrap">
+<div class="card">
+<div id="finput"></div>
+</div>
+<div class="sec"><h2>Pagar por la carga</h2><span id="lfac"></span></div>
+<div class="liqres" id="liqres"></div>
+<div class="stats">
+<div class="box"><div class="lbl">Valor pasilla</div><div class="v" id="lPas">—</div></div>
+<div class="box"><div class="lbl">Kg almendra / pasilla</div><div class="v" id="lKgs">—</div></div>
+<div class="box"><div class="lbl">Pergamino sin costo (tabla)</div><div class="v" id="lPt">—</div></div>
+</div>
+<p class="small" id="lsrc"></p>
+</div></div></section>
+
+<section class="tab" id="t-fact" hidden><header class="hero"><div class="wrap"><div class="date" data-date></div><h1>Tabla de factores</h1><p>Del 85,0 al 100,0, de a 0,1. Muestra de 250 g y su equivalente en una carga de 125 kg.</p></div></header><div class="band"><div class="wrap">
+<div class="card">
+<div class="fgo"><div><label for="fgo">Buscar factor</label><div class="in"><button type="button" class="st" id="fgoM" aria-label="Bajar factor">−</button><input id="fgo" inputmode="decimal" autocomplete="off" value="94"><button type="button" class="st" id="fgoP" aria-label="Subir factor">+</button></div></div></div>
+<div class="fcard"><div class="ftit" id="ftit"></div><div class="kv" id="fkv"></div></div>
+<div class="scroll" id="tfwrap"><table id="tf"><thead><tr>
+<th>Factor</th><th>Almendra sana (g)</th><th>Pasilla (g)</th><th>Merma</th><th>% almendra</th><th>% pasilla</th><th>Kg almendra / carga</th><th>Kg pasilla / carga</th><th>Valor pergamino</th><th>Valor pasilla</th>
+</tr></thead><tbody></tbody></table></div>
+<p class="note">La merma sale de la casilla amarilla. En el Excel original la tabla usaba un 18% fijo (los 205 g); con 18% obtiene exactamente los mismos números del archivo.</p>
+</div>
+</div></div></section>
+
+<nav class="tabs" aria-label="Secciones">
+<button type="button" data-t="precios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios</button>
+<button type="button" data-t="liq"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 7.5h7M8.5 12h2m3 0h2m-7 4h2m3 0h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Liquidar</button>
+<button type="button" data-t="fact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 10h18M3 15h18M3 20h18M9 5v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Factores</button>
+</nav>
+
+<script>
+{
+const FIELDS=[
+ {k:'bolsa',l:'Bolsa (¢/lb)',def:276,step:1,min:100,max:600,u:'¢'},
+ {k:'dif',l:'Diferencial (¢/lb)',def:65,step:1,min:-50,max:150,u:'¢'},
+ {k:'trm',l:'TRM',def:3498,step:10,min:2500,max:6000,u:'$'},
+ {k:'merma',l:'Merma (%)',def:18,step:0.5,min:10,max:25,u:'%'},
+ {k:'pas',l:'Precio kilo pasilla',def:12000,step:500,min:1000,max:50000,u:'$'}];
+const FACT={k:'fact',l:'Factor de la muestra',def:94,step:0.1,min:85,max:100,u:''};
+const CF=[['Asociado',40],['Trilladora',30],['Comercio',27],['Otro',20]].map(([n,d],i)=>({k:'c'+i,l:n,def:d,step:1,min:0,max:150,u:'¢'}));
+const ALL=[...FIELDS,...CF,FACT];
+const COSTOS=[["Costo dif. asociado","Asociado",40],["Costo dif. trilladora","Trilladora",30],["Costo dif. comercio","Comercio",27],["Otro","Otro",20]];
+const LB=1.54322;
+const el=id=>document.getElementById(id);
+const nf0=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+const nf2=new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nfx=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2});
+const cop=v=>'$ '+nf0.format(Math.round(v));
+const sgn=v=>(v<0?'−':'+')+cop(Math.abs(v));
+const parse=s=>{s=String(s).trim().replace(/\s|\$|%|¢/g,'');if(s==='')return NaN;if(/,\d{1,2}$/.test(s)||(s.includes(',')&&!s.includes('.')&&!/,\d{3}$/.test(s)))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'').replace(/\.(?=\d{3}(\D|$))/g,'');const n=parseFloat(s);return isFinite(n)?n:NaN};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const fieldHTML=f=>`<div><label for="${f.k}">${f.l}</label><div class="in"><button type="button" class="st" data-k="${f.k}" data-s="-1" aria-label="Bajar ${f.l}">−</button><span>${f.u==='$'?'$':''}</span><input id="${f.k}" inputmode="decimal" enterkeyhint="next" autocomplete="off"><span>${f.u!=='$'?f.u:''}</span><button type="button" class="st" data-k="${f.k}" data-s="1" aria-label="Subir ${f.l}">+</button></div><div class="warn" id="w-${f.k}"></div></div>`;
+el('inputs').innerHTML=FIELDS.filter(f=>!['merma','pas'].includes(f.k)).map(fieldHTML).join('');
+el('minputs').innerHTML=FIELDS.filter(f=>['merma','pas'].includes(f.k)).map(fieldHTML).join('');
+el('finput').innerHTML=fieldHTML(FACT);
+el('cinputs').innerHTML=CF.map(fieldHTML).join('');
+
+const saved=store.get('precioCafe',{});
+ALL.forEach(f=>{el(f.k).value=nfx.format(saved[f.k]!=null?saved[f.k]:f.def)});
+let fsel=94,lastF=[],prev=null,cur=null,base=null;const openC=new Set();
+
+const nf1=new Intl.NumberFormat('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
+const r1=x=>Math.round(x*10)/10;
+
+function factor(f,v){
+  const alm=17500/f, pas=Math.max(0,250*(1-v.merma/100)-alm);
+  const pa=alm/250, pp=pas/250, ka=125*pa, kp=125*pp;
+  return {f,alm,pas,merma:v.merma/100,pa,pp,ka,kp,vp:v.kilo*ka,vpa:v.pas*kp};
+}
+function compute(v){
+  v.saco=(v.bolsa+v.dif)*LB*v.trm; v.kilo=v.saco/70;
+  v.fact=r1(v.fact);
+  const F=[];for(let i=850;i<=1000;i++)F.push(factor(i/10,v));
+  const f88=factor(88,v),f94=factor(94,v);
+  const rows=COSTOS.map(([n,s],i)=>{const c=v['c'+i];const kn=(v.bolsa+v.dif-c)*LB*v.trm/70,D=kn*f94.ka,E=D/0.94,P=f88.kp*v.pas,G=E+P,H=G*88/94;return{n,s,c,kn,D,E,P,G,H}});
+  const fx=factor(v.fact,v);
+  const liq={ka:fx.ka,kp:fx.kp,pas:v.pas*fx.kp,neg:250*(1-v.merma/100)-17500/v.fact<0};
+  liq.adj=1-(94-v.fact)/100;liq.tots=rows.map(r=>r.D/liq.adj+liq.pas);
+  return {v,F,rows,liq};
+}
+function readInputs(){
+  const v={};let ok=true;
+  ALL.forEach(f=>{const n=parse(el(f.k).value);const box=el(f.k).parentElement,w=el('w-'+f.k);
+    if(isNaN(n)||(f.k==='fact'&&n<=0)){box.classList.add('bad');w.textContent='Escriba un número';ok=false}
+    else{box.classList.remove('bad');w.textContent=(n<f.min||n>f.max)?`${f.k==='fact'?'Fuera de la tabla de factores (85 a 100); se calcula con la misma fórmula':'Revise: normalmente entre '+nfx.format(f.min)+' y '+nfx.format(f.max)}`:''}
+    v[f.k]=n});
+  return ok?v:null;
+}
+function delta(id,now,before,show){
+  const d=el(id);if(!d)return;
+  if(!show||before==null||Math.round(now)===Math.round(before)){return}
+  const x=now-before;d.textContent=sgn(x);d.className='d on '+(x<0?'dn':'up');
+  clearTimeout(d._t);d._t=setTimeout(()=>{d.classList.remove('on')},3500);
+  const pe=d.previousElementSibling;const t=pe&&pe.id?pe:(pe&&pe.querySelector('span[id]'))||d.parentElement.querySelector('.mid span');
+  if(t){t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}
+}
+function render(showDelta){
+  const v=readInputs();if(!v)return;
+  store.set('precioCafe',v);
+  const R=compute(v);cur=R;const {rows,F,liq}=R;
+  el('rSaco').textContent=cop(v.saco);el('rKilo').textContent=cop(v.kilo);
+  el('mbar').innerHTML=rows.map(r=>`<div><small>${r.s}</small><b>${cop(r.G)}</b></div>`).join('');
+  el('cards').innerHTML=rows.map((r,i)=>{const o=openC.has(i);return `<div class="cc${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}" data-i="${i}"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="cap">Pago total</div><div class="pt"><span id="pt${i}">${cop(r.G)}</span></div><span class="d" id="dp${i}"></span><div class="more">${o?'Ocultar':'Ver detalle'}</div><div class="kv"><div>Precio 94</div><div>${cop(r.D)}</div><div>Precio 88</div><div>${cop(r.E)}</div><div>Pasilla</div><div>${cop(r.P)}</div><div>Precio FR 94</div><div>${cop(r.H)}</div></div></div>`}).join('');
+  el('msum').textContent=nfx.format(v.merma)+'% · '+cop(v.pas);
+  el('csum').textContent=rows.map(r=>nfx.format(r.c)).join(' · ')+' ¢';
+  el('liqres').innerHTML=rows.map((r,i)=>{const perg=liq.tots[i]-liq.pas;return `<div class="lt"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="v"><span id="lt${i}">${cop(liq.tots[i])}</span></div><span class="d" id="dg${i}"></span><div class="lrow"><span>Valor pergamino</span><b id="lg${i}">${cop(perg)}</b></div><div class="lrow"><span>+ Pasilla</span><b>${cop(liq.pas)}</b></div><div class="lrow"><span>Por kilo de pergamino</span><b>${cop(perg/125)}</b></div></div>`}).join('');
+  el('lfac').textContent='Factor '+nf1.format(v.fact);
+  el('lPas').textContent=cop(liq.pas);el('lPt').textContent=cop(v.kilo*liq.ka);el('lKgs').textContent=nfx.format(liq.ka)+' / '+nfx.format(liq.kp);
+  {const q=v.fact;el('lsrc').textContent=`Misma regla del Excel: valor pergamino = precio 94 ÷ ${nf2.format(liq.adj).replace(/0+$/,'').replace(/,$/,'')} (1 − (94 − factor) ÷ 100; a factor 88 es ÷ 0,94 y da el precio 88). Pasilla = precio kilo pasilla × ${nf2.format(liq.kp)} kg de pasilla de la fila del factor ${nf1.format(q)} en la tabla. Pagar = valor pergamino + pasilla.`;}
+  if(liq.neg)el('w-fact').textContent='Con este factor y esta merma no queda pasilla; se toma 0 kg';
+  if(prev){const p=base||prev;delta('dSaco',v.saco,p.v.saco,showDelta);delta('dKilo',v.kilo,p.v.kilo,showDelta);rows.forEach((r,i)=>{delta('dp'+i,r.G,p.rows[i].G,showDelta);delta('dg'+i,liq.tots[i],p.liq.tots[i],showDelta)})}
+  prev=R;
+  lastF=F;drawF();
+  el('tf').tBodies[0].innerHTML=F.map(q=>`<tr data-f="${q.f.toFixed(1)}" class="${q.f===88||q.f===94?'hl':''}${q.f===fsel?' go':''}"><td>${nf1.format(q.f)}</td><td>${nf2.format(q.alm)}</td><td>${nf2.format(q.pas)}</td><td>${nf2.format(q.merma*100)}%</td><td>${nf2.format(q.pa*100)}%</td><td>${nf2.format(q.pp*100)}%</td><td>${nf2.format(q.ka)}</td><td>${nf2.format(q.kp)}</td><td>${cop(q.vp)}</td><td>${cop(q.vpa)}</td></tr>`).join('');
+}
+function drawF(){
+  const q=lastF.find(x=>x.f===fsel);if(!q)return;
+  el('ftit').textContent='Factor '+nf1.format(fsel);
+  const rows=[['Almendra sana (muestra)',nf2.format(q.alm)+' g'],['Pasilla (muestra)',nf2.format(q.pas)+' g'],['Merma',nf2.format(q.merma*100)+'%'],['% almendra sana',nf2.format(q.pa*100)+'%'],['% pasilla',nf2.format(q.pp*100)+'%'],['Kg almendra / carga',nf2.format(q.ka)+' kg'],['Kg pasilla / carga',nf2.format(q.kp)+' kg'],['Valor pergamino',cop(q.vp)],['Valor pasilla',cop(q.vpa)]];
+  el('fkv').innerHTML=rows.map(([a,b])=>`<div>${a}</div><div>${b}</div>`).join('');
+}
+const fecha=d=>d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
+function shareText(){
+  if(!cur)return'';const {v,rows,liq}=cur;
+  return `*Precio del café* – ${fecha(new Date())}\nBolsa: ${nfx.format(v.bolsa)}¢ · Dif: ${nfx.format(v.dif)}¢ · TRM: ${cop(v.trm)}\nSaco excelso: ${cop(v.saco)} · Kilo: ${cop(v.kilo)}\nPasilla: ${cop(v.pas)}/kg · Merma: ${nfx.format(v.merma)}%\n\n*Pago total por carga:*\n`+
+   rows.map(x=>`• ${x.s} (${nfx.format(x.c)}¢): ${cop(x.G)} · FR 94: ${cop(x.H)}`).join('\n')+
+   (v.fact!==94?`\n\n*Carga a factor ${nfx.format(v.fact)}:*\n`+rows.map((x,i)=>`• ${x.s}: pergamino ${cop(liq.tots[i]-liq.pas)} · total ${cop(liq.tots[i])}`).join('\n'):'');
+}
+function status(t){const s=el('status');s.textContent=t;clearTimeout(s._t);s._t=setTimeout(()=>s.textContent='',3000)}
+
+
+document.addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;
+  const f=ALL.find(x=>x.k===b.dataset.k),inp=el(f.k);let n=parse(inp.value);if(isNaN(n))n=f.def;
+  n=Math.round((n+f.step*+b.dataset.s)*100)/100;inp.value=nfx.format(n);render(true)});
+ALL.forEach((f,i)=>{const inp=el(f.k);
+  inp.addEventListener('input',()=>render(true));
+  inp.addEventListener('focus',()=>{base=cur;setTimeout(()=>inp.select(),0)});
+  inp.addEventListener('blur',()=>{base=null;const n=parse(inp.value);if(!isNaN(n))inp.value=nfx.format(n)});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=ALL[i+1];if(nx)el(nx.k).focus();else inp.blur()}});
+});
+function goF(n,scroll){if(isNaN(n))return;fsel=Math.min(100,Math.max(85,r1(n)));drawF();
+  const w=el('tfwrap');w.querySelectorAll('tr.go').forEach(t=>t.classList.remove('go'));const tr=w.querySelector(`tr[data-f="${fsel.toFixed(1)}"]`);
+  if(tr){tr.classList.add('go');if(scroll)w.scrollTop=tr.offsetTop-w.clientHeight/2+tr.offsetHeight/2}}
+el('fgo').addEventListener('input',()=>goF(parse(el('fgo').value),true));
+el('fgo').addEventListener('focus',()=>setTimeout(()=>el('fgo').select(),0));
+el('fgo').addEventListener('blur',()=>{el('fgo').value=nf1.format(fsel)});
+[['fgoM',-0.1],['fgoP',0.1]].forEach(([id,d])=>el(id).addEventListener('click',()=>{goF(fsel+d,true);el('fgo').value=nf1.format(fsel)}));
+el('reset').addEventListener('click',()=>{ALL.forEach(f=>el(f.k).value=nfx.format(f.def));render(true)});
+const toggleCard=c=>{const i=+c.dataset.i;openC.has(i)?openC.delete(i):openC.add(i);render(false)};
+el('cards').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)toggleCard(c)});
+el('cards').addEventListener('keydown',e=>{const c=e.target.closest('.cc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleCard(c)}});
+function showTab(t){if(!['precios','liq','fact'].includes(t))t='precios';document.body.dataset.tab=t;
+  document.querySelectorAll('.tab').forEach(x=>x.hidden=x.id!=='t-'+t);
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));
+  store.set('precioCafeTab',t);window.scrollTo(0,0);if(t==='fact')goF(fsel,true)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+{const t=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});document.querySelectorAll('[data-date]').forEach(e=>e.textContent=t.charAt(0).toUpperCase()+t.slice(1))}
+const onScroll=()=>document.body.classList.toggle('scrolled',window.scrollY>170);window.addEventListener('scroll',onScroll,{passive:true});
+render(false);
+showTab(store.get('precioCafeTab','precios'));
+el('fgo').value=nf1.format(fsel);goF(fsel,true);
+}
+</script>
+</body>
+</html>
