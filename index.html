@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Precio del café</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4a32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Precio café">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +35,7 @@ button{font:700 14px Manrope,sans-serif;cursor:pointer;color:var(--green);backgr
 button:focus-visible,.cc:focus-visible{outline:3px solid var(--yelr);outline-offset:2px}
 
 /* encabezado */
-.hero{color:#fff;background:radial-gradient(120% 90% at 100% 0%,#2a8a59 0%,transparent 60%),linear-gradient(160deg,var(--deep2),var(--deep));padding:22px 0 64px;position:relative;overflow:hidden}
+.hero{color:#fff;background:radial-gradient(120% 90% at 100% 0%,#2a8a59 0%,transparent 60%),linear-gradient(160deg,var(--deep2),var(--deep));padding:calc(22px + env(safe-area-inset-top)) 0 64px;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-30px;top:-20px;width:170px;height:170px;opacity:.10;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='50' rx='30' ry='42' fill='none' stroke='%23fff' stroke-width='6' transform='rotate(30 50 50)'/%3E%3Cpath d='M38 18c18 18 6 46 24 64' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' transform='rotate(30 50 50)'/%3E%3C/svg%3E") center/contain no-repeat}
 .hero .date{font-size:12.5px;font-weight:700;opacity:.75;margin-bottom:4px}
 .hero h1{font-size:28px}
@@ -340,5 +348,6 @@ showTab(store.get('precioCafeTab','precios'));
 el('fgo').value=nf1.format(fsel);goF(fsel,true);
 }
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
