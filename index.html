@@ -159,6 +159,11 @@ body.scrolled[data-tab=precios] .mbar{transform:none}
 .row2>div+div{padding-left:0}
 .hint{text-align:center}
 .kv div:nth-child(odd){text-align:left}
+.trmo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0;font-size:12.5px;color:var(--mute);font-weight:600;min-height:20px}
+.trmo:empty{display:none}
+.trmo b{color:var(--ink);white-space:nowrap}
+.trmo.ok{color:var(--good)}
+.trmo button{min-height:36px;padding:0 14px;border-radius:10px;background:var(--green);color:#fff;font-size:13px;flex:none}
 </style>
 </head>
 <body data-tab="precios">
@@ -343,7 +348,39 @@ function showTab(t){if(!['precios','liq','fact'].includes(t))t='precios';documen
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 {const t=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});document.querySelectorAll('[data-date]').forEach(e=>e.textContent=t.charAt(0).toUpperCase()+t.slice(1))}
 const onScroll=()=>document.body.classList.toggle('scrolled',window.scrollY>170);window.addEventListener('scroll',onScroll,{passive:true});
+/* TRM oficial automática (datos.gov.co, Superintendencia Financiera) */
+const TRM_URL='https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=1';
+let trmOf=store.get('precioCafeTrmOf',null),trmState='';
+{const w=el('w-trm');const d=document.createElement('div');d.className='trmo';d.id='trmo';d.setAttribute('aria-live','polite');w.parentElement.appendChild(d);}
+const fdia=iso=>{const [y,m,d]=iso.slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CO',{day:'numeric',month:'short'})};
+const hoyISO=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const nf2t=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2});
+function drawTrm(){
+  const box=el('trmo');
+  if(trmState==='loading'&&!trmOf){box.className='trmo';box.textContent='Consultando la TRM oficial…';return}
+  if(!trmOf){box.className='trmo';box.textContent=trmState==='error'?'No se pudo consultar la TRM oficial. Revise la conexión.':'';return}
+  const cur=parse(el('trm').value),vig=trmOf.fecha.slice(0,10)===hoyISO(),cuando=vig?'hoy':fdia(trmOf.fecha);
+  if(Math.abs(cur-trmOf.valor)<0.005){box.className='trmo ok';box.textContent=`✓ TRM oficial de ${cuando}`+(vig?'':' (la más reciente)')+(trmState==='error'?' · sin conexión':'');return}
+  box.className='trmo';box.innerHTML='';
+  const t=document.createElement('span');t.append(`TRM oficial ${cuando}: `);const b=document.createElement('b');b.textContent='$ '+nf2t.format(trmOf.valor);t.append(b);
+  const u=document.createElement('button');u.type='button';u.textContent='Usar';u.addEventListener('click',()=>{el('trm').value=nfx.format(trmOf.valor);render(true);drawTrm()});
+  box.append(t,u);
+}
+async function loadTrm(){
+  if(window.self!==window.top){el('trmo').remove();return}  /* dentro de Claude no se puede consultar internet */
+  trmState='loading';drawTrm();
+  try{const r=await fetch(TRM_URL,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const v=parseFloat(j&&j[0]&&j[0].valor);
+    if(!isFinite(v)||v<1000||v>10000)throw 0;trmOf={valor:v,fecha:String(j[0].vigenciadesde||hoyISO())};store.set('precioCafeTrmOf',trmOf);trmState='ok'}
+  catch(e){trmState='error'}
+  drawTrm();
+}
+el('trm').addEventListener('input',()=>{if(el('trmo'))drawTrm()});
+el('reset').addEventListener('click',()=>{if(el('trmo'))drawTrm()});
+document.addEventListener('click',e=>{if(e.target.closest('.st[data-k="trm"]')&&el('trmo'))drawTrm()});
+window.addEventListener('online',()=>{if(el('trmo'))loadTrm()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&el('trmo')&&trmOf&&trmOf.fecha.slice(0,10)!==hoyISO())loadTrm()});
 render(false);
+loadTrm();
 showTab(store.get('precioCafeTab','precios'));
 el('fgo').value=nf1.format(fsel);goF(fsel,true);
 }
