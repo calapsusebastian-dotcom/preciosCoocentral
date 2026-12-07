@@ -177,7 +177,7 @@ body.scrolled[data-tab=precios] .mbar{transform:none}
 <details class="costs" id="costs"><summary><span>Costos del diferencial</span><span class="csum" id="csum"></span></summary><div class="inputs" id="cinputs"></div></details>
 <div class="btns"><button id="reset" type="button">Volver a los valores del archivo</button></div>
 </div>
-<div class="sec"><h2>Pago total por carga</h2><span>Toque para ver el detalle</span></div>
+<div class="sec"><h2>Precios por carga</h2><span>Toque para ver el detalle</span></div>
 <div class="cgrid" id="cards"></div>
 <div class="res">
 <div class="row2">
@@ -229,10 +229,13 @@ const FIELDS=[
  {k:'merma',l:'Merma (%)',def:18,step:0.5,min:10,max:25,u:'%'},
  {k:'pas',l:'Precio kilo pasilla',def:12000,step:500,min:1000,max:50000,u:'$'}];
 const FACT={k:'fact',l:'Factor de la muestra',def:94,step:0.1,min:85,max:100,u:''};
-const CF=[['Asociado',40],['Trilladora',30],['Comercio',27],['Otro',20]].map(([n,d],i)=>({k:'c'+i,l:n,def:d,step:1,min:0,max:150,u:'¢'}));
+const CF=[['Asociado',40],['Trilladora',30],['Comercio',27],['Precio venta',0]].map(([n,d],i)=>({k:'c'+i,l:n,def:d,step:1,min:0,max:150,u:'¢'}));
 const KG={k:'kg',l:'Kilos de pergamino',def:125,step:1,min:1,max:100000,u:'kg'};
 const ALL=[...FIELDS,...CF,FACT,KG];
-const COSTOS=[["Costo dif. asociado","Asociado",40],["Costo dif. trilladora","Trilladora",30],["Costo dif. comercio","Comercio",27],["Otro","Otro",20]];
+const ORDER=[3,0,1,2];  /* orden en pantalla: Precio venta primero (las claves guardadas no cambian) */
+const FR_MAIN=3;  /* en Precio venta el número principal es el Precio FR 94 */
+const mainV=(r,i)=>i===FR_MAIN?r.H:r.G;
+const COSTOS=[["Costo dif. asociado","Asociado",40],["Costo dif. trilladora","Trilladora",30],["Costo dif. comercio","Comercio",27],["Precio venta","Precio venta",0]];
 const LB=1.54322;
 const el=id=>document.getElementById(id);
 const nf0=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
@@ -247,10 +250,10 @@ const fieldHTML=f=>`<div><label for="${f.k}">${f.l}</label><div class="in"><butt
 el('inputs').innerHTML=FIELDS.filter(f=>!['merma','pas'].includes(f.k)).map(fieldHTML).join('');
 el('minputs').innerHTML=FIELDS.filter(f=>['merma','pas'].includes(f.k)).map(fieldHTML).join('');
 el('finput').innerHTML=fieldHTML(FACT)+fieldHTML(KG);
-el('cinputs').innerHTML=CF.map(fieldHTML).join('');
+el('cinputs').innerHTML=ORDER.map(i=>fieldHTML(CF[i])).join('');
 
 const saved=store.get('precioCafe',{});
-ALL.forEach(f=>{el(f.k).value=nfx.format(f.k!=='kg'&&saved[f.k]!=null?saved[f.k]:f.def)});  /* los kilos siempre arrancan en 125 */
+ALL.forEach(f=>{el(f.k).value=nfx.format(f.k!=='kg'&&f.k!=='c3'&&saved[f.k]!=null?saved[f.k]:f.def)});  /* los kilos siempre arrancan en 125 y el costo de Precio venta en 0 */
 let fsel=94,lastF=[],prev=null,cur=null,base=null;const openC=new Set();
 
 const nf1=new Intl.NumberFormat('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -293,16 +296,16 @@ function render(showDelta){
   store.set('precioCafe',v);
   const R=compute(v);cur=R;const {rows,F,liq}=R;
   el('rSaco').textContent=cop(v.saco);el('rKilo').textContent=cop(v.kilo);
-  el('mbar').innerHTML=rows.map(r=>`<div><small>${r.s}</small><b>${cop(r.G)}</b></div>`).join('');
-  el('cards').innerHTML=rows.map((r,i)=>{const o=openC.has(i);return `<div class="cc${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}" data-i="${i}"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="cap">Pago total</div><div class="pt"><span id="pt${i}">${cop(r.G)}</span></div><span class="d" id="dp${i}"></span><div class="more">${o?'Ocultar':'Ver detalle'}</div><div class="kv"><div>Precio 94</div><div>${cop(r.D)}</div><div>Precio 88</div><div>${cop(r.E)}</div><div>Pasilla</div><div>${cop(r.P)}</div><div>Precio FR 94</div><div>${cop(r.H)}</div></div></div>`}).join('');
+  el('mbar').innerHTML=ORDER.map(i=>`<div><small>${rows[i].s}</small><b>${cop(mainV(rows[i],i))}</b></div>`).join('');
+  el('cards').innerHTML=ORDER.map(i=>{const r=rows[i];const o=openC.has(i);return `<div class="cc${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}" data-i="${i}"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="cap">${i===FR_MAIN?'Precio FR 94':'Pago total'}</div><div class="pt"><span id="pt${i}">${cop(mainV(r,i))}</span></div><span class="d" id="dp${i}"></span><div class="more">${o?'Ocultar':'Ver detalle'}</div><div class="kv"><div>Precio 94</div><div>${cop(r.D)}</div><div>Precio 88</div><div>${cop(r.E)}</div><div>Pasilla</div><div>${cop(r.P)}</div>${i===FR_MAIN?`<div>Pago total</div><div>${cop(r.G)}</div>`:`<div>Precio FR 94</div><div>${cop(r.H)}</div>`}</div></div>`}).join('');
   el('msum').textContent=nfx.format(v.merma)+'% · '+cop(v.pas);
-  el('csum').textContent=rows.map(r=>nfx.format(r.c)).join(' · ')+' ¢';
-  el('liqres').innerHTML=rows.map((r,i)=>{const perg=liq.tots[i]-liq.pas,k=liq.k;return `<div class="lt"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="v"><span id="lt${i}">${cop(liq.pagos[i])}</span></div><span class="d" id="dg${i}"></span><div class="lrow"><span>Valor pergamino</span><b id="lg${i}">${cop(perg*k)}</b></div><div class="lrow"><span>+ Pasilla</span><b>${cop(liq.pas*k)}</b></div><div class="lrow"><span>Precio por kilo</span><b>${cop(liq.tots[i]/125)}</b></div>${v.kg!==125?`<div class="lrow"><span>Por carga de 125 kg</span><b>${cop(liq.tots[i])}</b></div>`:''}</div>`}).join('');
+  el('csum').textContent=ORDER.map(i=>rows[i]).map(r=>nfx.format(r.c)).join(' · ')+' ¢';
+  el('liqres').innerHTML=ORDER.map(i=>{const r=rows[i];const perg=liq.tots[i]-liq.pas,k=liq.k;return `<div class="lt"><div class="cch"><span class="av">${r.s[0]}</span><div><h3>${r.s}</h3><small>costo ${nfx.format(r.c)}¢</small></div></div><div class="v"><span id="lt${i}">${cop(liq.pagos[i])}</span></div><span class="d" id="dg${i}"></span><div class="lrow"><span>Valor pergamino</span><b id="lg${i}">${cop(perg*k)}</b></div><div class="lrow"><span>+ Pasilla</span><b>${cop(liq.pas*k)}</b></div><div class="lrow"><span>Precio por kilo</span><b>${cop(liq.tots[i]/125)}</b></div>${v.kg!==125?`<div class="lrow"><span>Por carga de 125 kg</span><b>${cop(liq.tots[i])}</b></div>`:''}</div>`}).join('');
   el('lfac').textContent=nfx.format(v.kg)+' kg · factor '+nf1.format(v.fact);
   el('lPas').textContent=cop(liq.pas);el('lPt').textContent=cop(v.kilo*liq.ka);el('lKgs').textContent=nfx.format(liq.ka)+' / '+nfx.format(liq.kp);
   {const q=v.fact;el('lsrc').textContent=`Misma regla del Excel: valor pergamino = precio 94 ÷ ${nf2.format(liq.adj).replace(/0+$/,'').replace(/,$/,'')} (1 − (94 − factor) ÷ 100; a factor 88 es ÷ 0,94 y da el precio 88). Pasilla = precio kilo pasilla × ${nf2.format(liq.kp)} kg de pasilla de la fila del factor ${nf1.format(q)} en la tabla. Pagar = valor pergamino + pasilla, por cada carga de 125 kg; con otros kilos se paga en proporción (kilos ÷ 125).`;}
   if(liq.neg)el('w-fact').textContent='Con este factor y esta merma no queda pasilla; se toma 0 kg';
-  if(prev){const p=base||prev;delta('dSaco',v.saco,p.v.saco,showDelta);delta('dKilo',v.kilo,p.v.kilo,showDelta);rows.forEach((r,i)=>{delta('dp'+i,r.G,p.rows[i].G,showDelta);delta('dg'+i,liq.pagos[i],p.liq.pagos?p.liq.pagos[i]:null,showDelta)})}
+  if(prev){const p=base||prev;delta('dSaco',v.saco,p.v.saco,showDelta);delta('dKilo',v.kilo,p.v.kilo,showDelta);rows.forEach((r,i)=>{delta('dp'+i,mainV(r,i),mainV(p.rows[i],i),showDelta);delta('dg'+i,liq.pagos[i],p.liq.pagos?p.liq.pagos[i]:null,showDelta)})}
   prev=R;
   lastF=F;drawF();
   el('tf').tBodies[0].innerHTML=F.map(q=>`<tr data-f="${q.f.toFixed(1)}" class="${q.f===88||q.f===94?'hl':''}${q.f===fsel?' go':''}"><td>${nf1.format(q.f)}</td><td>${nf2.format(q.alm)}</td><td>${nf2.format(q.pas)}</td><td>${nf2.format(q.merma*100)}%</td><td>${nf2.format(q.pa*100)}%</td><td>${nf2.format(q.pp*100)}%</td><td>${nf2.format(q.ka)}</td><td>${nf2.format(q.kp)}</td><td>${cop(q.vp)}</td><td>${cop(q.vpa)}</td></tr>`).join('');
@@ -317,7 +320,7 @@ const fecha=d=>d.toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:
 function shareText(){
   if(!cur)return'';const {v,rows,liq}=cur;
   return `*Precio del café* – ${fecha(new Date())}\nBolsa: ${nfx.format(v.bolsa)}¢ · Dif: ${nfx.format(v.dif)}¢ · TRM: ${cop(v.trm)}\nSaco excelso: ${cop(v.saco)} · Kilo: ${cop(v.kilo)}\nPasilla: ${cop(v.pas)}/kg · Merma: ${nfx.format(v.merma)}%\n\n*Pago total por carga:*\n`+
-   rows.map(x=>`• ${x.s} (${nfx.format(x.c)}¢): ${cop(x.G)} · FR 94: ${cop(x.H)}`).join('\n')+
+   ORDER.map(i=>rows[i]).map(x=>`• ${x.s} (${nfx.format(x.c)}¢): ${cop(x.G)} · FR 94: ${cop(x.H)}`).join('\n')+
    (v.fact!==94?`\n\n*Carga a factor ${nfx.format(v.fact)}:*\n`+rows.map((x,i)=>`• ${x.s}: pergamino ${cop(liq.tots[i]-liq.pas)} · total ${cop(liq.tots[i])}`).join('\n'):'');
 }
 function status(t){const s=el('status');s.textContent=t;clearTimeout(s._t);s._t=setTimeout(()=>s.textContent='',3000)}
